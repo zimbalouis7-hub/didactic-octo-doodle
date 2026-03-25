@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="PTO Tracker"/>
+<meta name="theme-color" content="#1D9E75"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>PTO Tracker — Shovels &amp; Excavators</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#f5f5f0;
+  --color-background-tertiary:#eeede8;
+  --color-text-primary:#1a1a1a;
+  --color-text-secondary:#6b6b66;
+  --color-border-tertiary:rgba(0,0,0,0.12);
+  --color-border-secondary:rgba(0,0,0,0.22);
+  --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'SF Mono','Courier New',monospace;
+  --border-radius-md:8px;
+  --border-radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --color-background-primary:#1c1c1e;
+    --color-background-secondary:#2c2c2e;
+    --color-background-tertiary:#3a3a3c;
+    --color-text-primary:#f2f2f7;
+    --color-text-secondary:#aeaeb2;
+    --color-border-tertiary:rgba(255,255,255,0.12);
+    --color-border-secondary:rgba(255,255,255,0.22);
+  }
+}
+body{font-family:var(--font-sans);background:var(--color-background-tertiary);min-height:100vh;}
+.app{max-width:480px;margin:0 auto;padding:0.75rem;background:var(--color-background-tertiary);min-height:100vh;}
+.screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem 1rem;background:var(--color-background-tertiary);}
+.screen-icon{font-size:40px;margin-bottom:0.75rem;}
+.screen-title{font-size:18px;font-weight:600;color:var(--color-text-primary);margin-bottom:4px;}
+.screen-sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.5rem;text-align:center;}
+.auth-card{width:100%;max-width:340px;background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1.25rem;border:0.5px solid var(--color-border-tertiary);}
+.auth-field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;}
+.auth-field label{font-size:11px;font-weight:600;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.5px;}
+.auth-field input{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:12px;background:var(--color-background-primary);color:var(--color-text-primary);font-size:15px;width:100%;}
+.auth-field input:focus{outline:2px solid #1D9E75;outline-offset:-1px;}
+.auth-error{font-size:12px;color:#D85A30;margin-bottom:8px;min-height:16px;text-align:center;}
+.btn-auth{width:100%;padding:14px;font-size:15px;font-weight:600;border-radius:var(--border-radius-md);border:none;background:#1D9E75;color:#fff;cursor:pointer;margin-bottom:8px;}
+.btn-auth:active{background:#0F6E56;}
+.btn-auth.secondary{background:var(--color-background-primary);color:var(--color-text-secondary);border:0.5px solid var(--color-border-secondary);}
+.link-row{display:flex;justify-content:center;gap:16px;margin-top:4px;}
+.txt-link{font-size:12px;color:#185FA5;cursor:pointer;background:none;border:none;padding:0;}
+.hidden{display:none!important;}
+/* TOP BAR */
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;padding-top:env(safe-area-inset-top);}
+.top-bar-left span{font-size:14px;font-weight:600;color:var(--color-text-primary);}
+.top-bar-left small{font-size:11px;color:var(--color-text-secondary);display:block;}
+.top-bar-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.icon-btn{padding:7px 10px;font-size:12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;white-space:nowrap;}
+.icon-btn.green{background:#1D9E75;color:#fff;border-color:#1D9E75;}
+.icon-btn.blue{background:#185FA5;color:#fff;border-color:#185FA5;}
+.icon-btn.red{color:#D85A30;border-color:#F0997B;}
+/* CARDS */
+.header-card,.truck-info-card,.avg-section,.fleet-card,.report-card,.sessions-card,.clock-card{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:0.75rem 1rem;margin-bottom:0.75rem;border:0.5px solid var(--color-border-tertiary);}
+.header-card h2{font-size:14px;font-weight:600;color:var(--color-text-primary);margin-bottom:6px;}
+.header-fields,.truck-info-card{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.hf,.info-field{display:flex;flex-direction:column;gap:3px;}
+.hf label,.info-field label{font-size:11px;color:var(--color-text-secondary);}
+.hf input,.hf select,.info-field input,.info-field select{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px;background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px;width:100%;}
+.payload-display{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px;font-size:14px;font-weight:600;text-align:center;background:var(--color-background-primary);}
+/* TRUCK TABS */
+.truck-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:0.75rem;}
+.truck-tab{flex-shrink:0;padding:8px 12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:13px;font-weight:600;background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;white-space:nowrap;}
+.truck-tab.active{background:#1D9E75;color:#fff;border-color:#1D9E75;}
+.truck-tab.done{background:#E1F5EE;color:#0F6E56;border-color:#5DCAA5;}
+.add-truck-btn{flex-shrink:0;padding:8px 12px;border-radius:var(--border-radius-md);border:0.5px dashed var(--color-border-secondary);font-size:13px;background:transparent;color:var(--color-text-secondary);cursor:pointer;}
+/* CLOCK */
+.clock-display{font-size:52px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:2px;color:var(--color-text-primary);text-align:center;line-height:1;}
+.clock-display.running{color:#1D9E75;}
+.clock-display.paused{color:#BA7517;}
+.ctrl-row{display:flex;gap:8px;margin-top:12px;}
+.ctrl-row button{flex:1;padding:15px 0;font-size:15px;font-weight:600;border-radius:var(--border-radius-md);border:none;cursor:pointer;}
+.btn-start{background:#1D9E75;color:#fff;}
+.btn-pause{background:#EF9F27;color:#fff;}
+.btn-cap{background:#185FA5;color:#fff;font-size:14px;}
+.btn-cap:disabled{background:#B4B2A9;cursor:not-allowed;opacity:0.5;}
+.btn-rst{background:#D85A30;color:#fff;}
+.active-hint{font-size:12px;color:var(--color-text-secondary);margin-top:8px;text-align:center;}
+.active-hint span{color:#1D9E75;font-weight:600;}
+.active-hint span.paused{color:#BA7517;}
+/* TABLES */
+.section-title{font-size:12px;font-weight:600;color:var(--color-text-secondary);margin-bottom:8px;}
+.avg-table{width:100%;border-collapse:collapse;font-size:12px;}
+.avg-table th{font-size:10px;color:var(--color-text-secondary);font-weight:600;text-align:right;padding:4px 5px;border-bottom:0.5px solid var(--color-border-tertiary);white-space:nowrap;}
+.avg-table th:first-child{text-align:left;}
+.avg-table td{padding:5px;border-bottom:0.5px solid var(--color-border-tertiary);text-align:right;font-family:var(--font-mono);font-size:12px;color:var(--color-text-primary);}
+.avg-table td:first-child{text-align:left;font-family:var(--font-sans);font-size:11px;color:var(--color-text-secondary);}
+.avg-table td.green{color:#1D9E75;font-weight:600;}
+.avg-table td.dim{color:var(--color-text-secondary);}
+.avg-table tr.overall-row td{background:#E1F5EE;font-weight:600;color:#0F6E56;border-bottom:none;}
+.avg-table tr.load-row td{background:#E6F1FB;font-weight:600;color:#185FA5;border-bottom:none;}
+.avg-table tr.overall-row td:first-child,.avg-table tr.load-row td:first-child{font-family:var(--font-sans);font-size:11px;}
+/* SECTIONS */
+.sections-list{display:flex;flex-direction:column;gap:6px;margin-bottom:0.75rem;}
+.sec-row{display:flex;align-items:center;gap:8px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;border:0.5px solid transparent;}
+.sec-row.active-sec{background:#E1F5EE;border-color:#5DCAA5;}
+.sec-row.pass-header{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);font-weight:600;font-size:13px;}
+.sec-name{flex:1;font-size:13px;color:var(--color-text-primary);}
+.sec-times{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.sec-actual{font-family:var(--font-mono);font-size:11px;color:var(--color-text-secondary);}
+.sec-dur{font-family:var(--font-mono);font-size:13px;font-weight:600;color:#1D9E75;}
+.sec-empty{font-size:12px;color:var(--color-text-secondary);}
+.btn-sm{padding:8px 12px;font-size:12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;}
+.btn-sm.cap-now{color:#1D9E75;border-color:#5DCAA5;}
+.btn-sm.clr{color:#D85A30;border-color:#F0997B;}
+.cycle-chip{background:#1D9E75;color:#fff;border-radius:var(--border-radius-md);font-size:11px;font-weight:600;padding:3px 8px;font-family:var(--font-mono);}
+/* FLEET */
+.fleet-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px;}
+.fleet-metric{background:var(--color-background-primary);border-radius:var(--border-radius-md);padding:8px 6px;text-align:center;border:0.5px solid var(--color-border-tertiary);}
+.fleet-metric label{font-size:9px;color:var(--color-text-secondary);display:block;margin-bottom:3px;}
+.fleet-metric span{font-size:14px;font-weight:600;font-family:var(--font-mono);color:#0F6E56;}
+.fleet-table{width:100%;border-collapse:collapse;font-size:11px;}
+.fleet-table th{font-size:10px;color:var(--color-text-secondary);font-weight:600;text-align:left;padding:4px 5px;border-bottom:0.5px solid var(--color-border-tertiary);white-space:nowrap;}
+.fleet-table th.r{text-align:right;}
+.fleet-table td{padding:5px;border-bottom:0.5px solid var(--color-border-tertiary);font-size:11px;color:var(--color-text-primary);}
+.fleet-table td.r{text-align:right;font-family:var(--font-mono);}
+.fleet-table td.g{color:#1D9E75;font-weight:600;}
+.fleet-table tr:last-child td{border-bottom:none;}
+.pct-pill{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600;font-family:var(--font-mono);}
+.pct-pill.green{background:#E1F5EE;color:#0F6E56;}
+.pct-pill.yellow{background:#FAEEDA;color:#854F0B;}
+/* REPORT */
+.report-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.report-header h3{font-size:13px;font-weight:600;color:var(--color-text-primary);}
+.btn-generate{padding:8px 14px;font-size:12px;font-weight:600;border-radius:var(--border-radius-md);border:none;background:#185FA5;color:#fff;cursor:pointer;}
+.report-body{background:var(--color-background-primary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);padding:0.75rem;font-size:12px;line-height:1.6;color:var(--color-text-primary);}
+.r-title{font-size:13px;font-weight:600;color:var(--color-text-primary);margin-bottom:6px;border-bottom:0.5px solid var(--color-border-tertiary);padding-bottom:4px;}
+.r-section{margin-bottom:10px;}
+.r-section-title{font-size:11px;font-weight:600;color:var(--color-text-secondary);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;}
+.report-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:0.5px solid var(--color-border-tertiary);}
+.report-row:last-child{border-bottom:none;}
+.rk{color:var(--color-text-secondary);font-size:11px;}
+.rv{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--color-text-primary);}
+.rv.green{color:#1D9E75;}.rv.yellow{color:#BA7517;}
+.report-truck-block{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px;margin-bottom:6px;}
+.rtb-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.rtb-name{font-size:12px;font-weight:600;color:var(--color-text-primary);}
+.report-empty{font-size:12px;color:var(--color-text-secondary);text-align:center;padding:12px 0;}
+/* SESSIONS */
+.sessions-card h3{font-size:13px;font-weight:600;color:var(--color-text-primary);margin-bottom:8px;}
+.lock-badge{display:inline-block;font-size:10px;padding:2px 6px;border-radius:6px;background:#E1F5EE;color:#0F6E56;margin-left:6px;font-weight:600;}
+.session-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--color-background-primary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);margin-bottom:6px;}
+.si-info .si-title{font-size:13px;font-weight:600;color:var(--color-text-primary);}
+.si-info .si-sub{font-size:11px;color:var(--color-text-secondary);margin-top:2px;}
+.si-actions{display:flex;gap:6px;flex-shrink:0;}
+.si-load{padding:7px 12px;font-size:12px;border-radius:var(--border-radius-md);border:none;background:#1D9E75;color:#fff;cursor:pointer;}
+.si-del{padding:7px 12px;font-size:12px;border-radius:var(--border-radius-md);border:0.5px solid #F0997B;background:transparent;color:#D85A30;cursor:pointer;}
+.no-sessions{font-size:12px;color:var(--color-text-secondary);text-align:center;padding:12px 0;}
+/* MODAL */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:1rem;}
+.modal-box{background:var(--color-background-primary);border-radius:var(--border-radius-lg);padding:1.25rem;width:100%;max-width:340px;border:0.5px solid var(--color-border-tertiary);}
+.modal-title{font-size:15px;font-weight:600;color:var(--color-text-primary);margin-bottom:1rem;}
+.modal-field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;}
+.modal-field label{font-size:11px;font-weight:600;color:var(--color-text-secondary);}
+.modal-field input,.modal-field select{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px;background:var(--color-background-secondary);color:var(--color-text-primary);font-size:14px;width:100%;}
+.modal-error{font-size:12px;color:#D85A30;margin-bottom:8px;min-height:16px;}
+.modal-actions{display:flex;gap:8px;}
+.modal-actions button{flex:1;padding:11px;font-size:13px;font-weight:600;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-secondary);cursor:pointer;}
+.modal-actions button.primary{background:#1D9E75;color:#fff;border-color:#1D9E75;}
+/* BOTTOM */
+.bottom-actions{display:flex;gap:8px;margin-top:0.5rem;padding-bottom:env(safe-area-inset-bottom);}
+.bottom-actions button{flex:1;padding:14px;font-size:14px;font-weight:600;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;}
+.bottom-actions .btn-danger{color:#D85A30;border-color:#F0997B;}
+/* TOAST */
+.toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1D9E75;color:#fff;padding:10px 20px;border-radius:var(--border-radius-md);font-size:13px;font-weight:600;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;}
+/* INSTALL BANNER */
+.install-banner{background:#185FA5;color:#fff;border-radius:var(--border-radius-md);padding:10px 14px;margin-bottom:0.75rem;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.install-banner span{font-size:13px;flex:1;}
+.install-banner button{padding:6px 12px;font-size:12px;font-weight:600;border-radius:var(--border-radius-md);border:none;background:#fff;color:#185FA5;cursor:pointer;white-space:nowrap;}
+.install-banner .close-btn{background:transparent;color:#fff;border:none;font-size:16px;cursor:pointer;padding:0 4px;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen">
+  <div class="screen-icon">⛏️</div>
+  <div class="screen-title">PTO Tracker</div>
+  <div class="screen-sub">Shovels &amp; Excavators — Loading Time</div>
+  <div class="auth-card">
+    <div class="auth-field"><label>Username</label><input id="login-user" type="text" placeholder="Enter username" autocomplete="username"/></div>
+    <div class="auth-field"><label>Password</label><input id="login-pass" type="password" placeholder="Enter password" autocomplete="current-password"/></div>
+    <div class="auth-error" id="login-error"></div>
+    <button class="btn-auth" onclick="doLogin()">Sign in</button>
+    <div class="link-row">
+      <button class="txt-link" onclick="showScreen('screen-register')">Create account</button>
+      <button class="txt-link" onclick="showScreen('screen-reset')">Reset password</button>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div id="screen-register" class="screen hidden">
+  <div class="screen-icon">👤</div>
+  <div class="screen-title">Create account</div>
+  <div class="screen-sub">Set up your username and password</div>
+  <div class="auth-card">
+    <div class="auth-field"><label>Username</label><input id="reg-user" type="text" placeholder="Choose a username"/></div>
+    <div class="auth-field"><label>Password</label><input id="reg-pass" type="password" placeholder="Min 4 characters"/></div>
+    <div class="auth-field"><label>Confirm password</label><input id="reg-pass2" type="password" placeholder="Repeat password"/></div>
+    <div class="auth-error" id="reg-error"></div>
+    <button class="btn-auth" onclick="doRegister()">Create account</button>
+    <button class="btn-auth secondary" onclick="showScreen('screen-login')">Back to sign in</button>
+  </div>
+</div>
+
+<!-- RESET PASSWORD -->
+<div id="screen-reset" class="screen hidden">
+  <div class="screen-icon">🔑</div>
+  <div class="screen-title">Reset password</div>
+  <div class="screen-sub">Enter your username and choose a new password</div>
+  <div class="auth-card">
+    <div class="auth-field"><label>Username</label><input id="reset-user" type="text" placeholder="Your username"/></div>
+    <div class="auth-field"><label>New password</label><input id="reset-pass" type="password" placeholder="New password"/></div>
+    <div class="auth-field"><label>Confirm new password</label><input id="reset-pass2" type="password" placeholder="Repeat new password"/></div>
+    <div class="auth-error" id="reset-error"></div>
+    <button class="btn-auth" onclick="doResetPwd()">Reset password</button>
+    <button class="btn-auth secondary" onclick="showScreen('screen-login')">Back</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="screen-main" class="app hidden">
+  <div id="install-banner" class="install-banner hidden">
+    <span>📲 Add to your home screen for the best experience</span>
+    <button onclick="triggerInstall()">Install</button>
+    <button class="close-btn" onclick="dismissBanner()">✕</button>
+  </div>
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <span>⛏️ PTO Tracker</span>
+      <small id="logged-in-label">—</small>
+    </div>
+    <div class="top-bar-actions">
+      <button class="icon-btn green" onclick="saveSession()">💾</button>
+      <button class="icon-btn blue" onclick="downloadSession()">⬇</button>
+      <button class="icon-btn" onclick="openSettings()">⚙</button>
+      <button class="icon-btn red" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="header-card">
+    <h2>Shovels &amp; Excavators — Loading Time</h2>
+    <div class="header-fields">
+      <div class="hf"><label>Equipment number</label><input id="equip-number" type="text" placeholder="e.g. EX-001"/></div>
+      <div class="hf"><label>Operator</label><input id="operator-name" type="text" placeholder="Operator name"/></div>
+      <div class="hf"><label>Start time</label><input id="start-time" type="time"/></div>
+      <div class="hf"><label>Date</label><input id="session-date" type="date"/></div>
+    </div>
+  </div>
+
+  <div class="truck-tabs" id="truck-tabs"></div>
+
+  <div class="truck-info-card">
+    <div class="info-field"><label>Truck number</label><input id="truck-number" type="text" placeholder="e.g. T284-01" oninput="saveTruckInfo()"/></div>
+    <div class="info-field">
+      <label>Truck type</label>
+      <select id="truck-type" onchange="saveTruckInfo()">
+        <option value="">— select —</option>
+        <option value="T284">T284 (380t)</option>
+        <option value="K960">Komatsu 960 (350t)</option>
+        <option value="K860">Komatsu 860 (270t)</option>
+        <option value="custom">Other</option>
+      </select>
+    </div>
+    <div class="info-field"><label>Payload (tonnes)</label><input id="truck-payload" type="number" placeholder="e.g. 290" oninput="saveTruckInfo()"/></div>
+    <div class="info-field"><label>Fill %</label><div class="payload-display" id="payload-pct">—</div></div>
+  </div>
+
+  <div class="clock-card">
+    <div class="clock-display" id="clock-display">00:00:00</div>
+    <div class="ctrl-row">
+      <button class="btn-start" id="btn-start" onclick="doStart()">Start</button>
+      <button class="btn-pause" id="btn-pause" onclick="doPause()" disabled>Pause</button>
+      <button class="btn-cap" id="btn-cap" onclick="doCapture()" disabled>Capture ↓</button>
+      <button class="btn-rst" onclick="doClockReset()">Reset</button>
+    </div>
+    <div class="active-hint" id="active-hint">Press <b>Start</b> to begin timing</div>
+  </div>
+
+  <div class="avg-section">
+    <div class="section-title">Cycle &amp; load time — current truck</div>
+    <table class="avg-table">
+      <thead><tr><th>Pass</th><th>Dump</th><th>Swing↓</th><th>Fill</th><th>Swing↑</th><th>Cycle</th></tr></thead>
+      <tbody id="avg-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="sections-list" id="sections-list"></div>
+
+  <div class="fleet-card">
+    <div class="section-title">Fleet summary</div>
+    <div class="fleet-grid">
+      <div class="fleet-metric"><label>Avg payload</label><span id="fl-payload">—</span></div>
+      <div class="fleet-metric"><label>Avg fill %</label><span id="fl-pct">—</span></div>
+      <div class="fleet-metric"><label>Avg load time</label><span id="fl-loadtime">—</span></div>
+      <div class="fleet-metric"><label>Avg cycle</label><span id="fl-cycle">—</span></div>
+    </div>
+    <table class="fleet-table">
+      <thead><tr><th>Truck</th><th>Type</th><th class="r">Payload</th><th class="r">Fill %</th><th class="r">Load time</th><th class="r">Avg cycle</th></tr></thead>
+      <tbody id="fleet-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="report-card">
+    <div class="report-header"><h3>Session report</h3><button class="btn-generate" onclick="generateReport()">Generate</button></div>
+    <div class="report-body" id="report-body"><div class="report-empty">Press "Generate" for a full session summary.</div></div>
+  </div>
+
+  <div class="sessions-card">
+    <h3>Saved sessions <span class="lock-badge">all users</span></h3>
+    <div id="sessions-list"></div>
+  </div>
+
+  <div class="bottom-actions">
+    <button onclick="resetCurrentTruck()">Reset truck</button>
+    <button class="btn-danger" onclick="resetAll()">Reset all</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="modal-settings" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-title">⚙ Settings</div>
+    <div class="modal-field">
+      <label>Auto-lock timeout</label>
+      <select id="setting-timeout">
+        <option value="1">1 minute</option>
+        <option value="2">2 minutes</option>
+        <option value="5" selected>5 minutes</option>
+        <option value="10">10 minutes</option>
+        <option value="15">15 minutes</option>
+        <option value="30">30 minutes</option>
+        <option value="0">Never</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>New password (leave blank to keep current)</label><input id="setting-newpass" type="password" placeholder="New password"/></div>
+    <div class="modal-field"><label>Confirm new password</label><input id="setting-newpass2" type="password" placeholder="Repeat"/></div>
+    <div class="modal-error" id="settings-error"></div>
+    <div class="modal-actions">
+      <button onclick="closeSettings()">Cancel</button>
+      <button class="primary" onclick="applySettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PWA INSTALL ─────────────────────────────────────────────────
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+function triggerInstall(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{deferredPrompt=null;dismissBanner();});
+}
+function dismissBanner(){document.getElementById('install-banner').classList.add('hidden');}
+
+// ── SERVICE WORKER ──────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+}
+
+// ── STORAGE ─────────────────────────────────────────────────────
+const USERS_KEY='pto_users',SESSIONS_KEY='pto_sessions',SETTINGS_KEY='pto_settings';
+function ls(k,d=null){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function getUsers(){return ls(USERS_KEY,[]);}
+function putUsers(u){lsSet(USERS_KEY,u);}
+function getSessions(){return ls(SESSIONS_KEY,[]);}
+function putSessions(s){lsSet(SESSIONS_KEY,s);}
+function getSettings(){return ls(SETTINGS_KEY,{lockTimeoutMin:5});}
+function putSettings(s){lsSet(SETTINGS_KEY,s);}
+
+// ── SCREENS ─────────────────────────────────────────────────────
+function showScreen(id){
+  ['screen-login','screen-register','screen-reset','screen-main'].forEach(s=>{
+    document.getElementById(s).classList.toggle('hidden',s!==id);
+  });
+}
+
+// ── AUTH ────────────────────────────────────────────────────────
+let currentUser=null,lockTimeoutMin=5,inactiveTimer=null;
+
+function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value;
+  const err=document.getElementById('login-error');
+  if(!u||!p){err.textContent='Please fill in all fields.';return;}
+  const found=getUsers().find(x=>x.username.toLowerCase()===u.toLowerCase());
+  if(!found||found.password!==btoa(p)){err.textContent='Incorrect username or password.';return;}
+  err.textContent='';currentUser=found.username;
+  document.getElementById('logged-in-label').textContent='Signed in as '+currentUser;
+  const s=getSettings();lockTimeoutMin=s.lockTimeoutMin??5;
+  document.getElementById('setting-timeout').value=String(lockTimeoutMin);
+  showScreen('screen-main');resetInactiveTimer();renderSavedSessions();
+}
+function doRegister(){
+  const u=document.getElementById('reg-user').value.trim();
+  const p=document.getElementById('reg-pass').value;
+  const p2=document.getElementById('reg-pass2').value;
+  const err=document.getElementById('reg-error');
+  if(!u||!p||!p2){err.textContent='Please fill in all fields.';return;}
+  if(p.length<4){err.textContent='Password must be at least 4 characters.';return;}
+  if(p!==p2){err.textContent='Passwords do not match.';return;}
+  const users=getUsers();
+  if(users.find(x=>x.username.toLowerCase()===u.toLowerCase())){err.textContent='Username already taken.';return;}
+  users.push({username:u,password:btoa(p)});putUsers(users);
+  showToast('Account created!');showScreen('screen-login');
+}
+function doResetPwd(){
+  const u=document.getElementById('reset-user').value.trim();
+  const p=document.getElementById('reset-pass').value;
+  const p2=document.getElementById('reset-pass2').value;
+  const err=document.getElementById('reset-error');
+  if(!u||!p||!p2){err.textContent='Please fill in all fields.';return;}
+  if(p.length<4){err.textContent='Password must be at least 4 characters.';return;}
+  if(p!==p2){err.textContent='Passwords do not match.';return;}
+  const users=getUsers();
+  const idx=users.findIndex(x=>x.username.toLowerCase()===u.toLowerCase());
+  if(idx<0){err.textContent='Username not found.';return;}
+  users[idx].password=btoa(p);putUsers(users);
+  showToast('Password reset!');showScreen('screen-login');
+}
+function doLogout(){
+  clearTimeout(inactiveTimer);clearInterval(clockTick);
+  sessionRunning=false;currentUser=null;
+  trucks=[makeTruck(0)];activeTruck=0;
+  showScreen('screen-login');
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-error').textContent='';
+}
+function resetInactiveTimer(){
+  clearTimeout(inactiveTimer);
+  if(lockTimeoutMin>0) inactiveTimer=setTimeout(()=>{showToast('Signed out due to inactivity');doLogout();},lockTimeoutMin*60000);
+}
+document.addEventListener('touchstart',resetInactiveTimer,{passive:true});
+document.addEventListener('click',resetInactiveTimer);
+
+function openSettings(){
+  document.getElementById('setting-timeout').value=String(lockTimeoutMin);
+  document.getElementById('setting-newpass').value='';
+  document.getElementById('setting-newpass2').value='';
+  document.getElementById('settings-error').textContent='';
+  document.getElementById('modal-settings').classList.remove('hidden');
+}
+function closeSettings(){document.getElementById('modal-settings').classList.add('hidden');}
+function applySettings(){
+  const to=parseInt(document.getElementById('setting-timeout').value);
+  const np=document.getElementById('setting-newpass').value;
+  const np2=document.getElementById('setting-newpass2').value;
+  const err=document.getElementById('settings-error');
+  if(np||np2){
+    if(np.length<4){err.textContent='Password must be at least 4 characters.';return;}
+    if(np!==np2){err.textContent='Passwords do not match.';return;}
+    const users=getUsers();
+    const idx=users.findIndex(x=>x.username===currentUser);
+    if(idx>=0){users[idx].password=btoa(np);putUsers(users);}
+  }
+  lockTimeoutMin=to;putSettings({lockTimeoutMin:to});
+  resetInactiveTimer();err.textContent='';closeSettings();showToast('Settings saved!');
+}
+
+// ── SESSIONS ────────────────────────────────────────────────────
+function saveSession(){
+  const sessions=getSessions();
+  const equip=document.getElementById('equip-number').value||'Unknown';
+  const op=document.getElementById('operator-name').value||'Unknown';
+  const date=document.getElementById('session-date').value||new Date().toISOString().slice(0,10);
+  const entry={id:'s'+Date.now(),equip,operator:op,date,savedBy:currentUser,savedAt:new Date().toLocaleTimeString(),trucks:JSON.parse(JSON.stringify(trucks))};
+  const idx=sessions.findIndex(s=>s.equip===equip&&s.date===date);
+  if(idx>=0)sessions[idx]=entry;else sessions.unshift(entry);
+  putSessions(sessions);showToast('Session saved!');renderSavedSessions();
+}
+function downloadSession(){
+  const equip=document.getElementById('equip-number').value||'session';
+  const date=document.getElementById('session-date').value||'date';
+  const data={equip,operator:document.getElementById('operator-name').value,date,savedBy:currentUser,trucks};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`PTO_${equip}_${date}.json`;a.click();
+  URL.revokeObjectURL(url);showToast('Exported!');
+}
+function loadSession(id){
+  const s=getSessions().find(x=>x.id===id);if(!s)return;
+  trucks=s.trucks;activeTruck=0;
+  document.getElementById('equip-number').value=s.equip||'';
+  document.getElementById('operator-name').value=s.operator||'';
+  document.getElementById('session-date').value=s.date||'';
+  loadTruckInfo();render();showToast('Session loaded!');
+}
+function deleteSession(id){putSessions(getSessions().filter(s=>s.id!==id));renderSavedSessions();showToast('Deleted');}
+function renderSavedSessions(){
+  const sessions=getSessions();const el=document.getElementById('sessions-list');
+  if(!sessions.length){el.innerHTML='<div class="no-sessions">No saved sessions yet</div>';return;}
+  el.innerHTML=sessions.map(s=>`<div class="session-item"><div class="si-info"><div class="si-title">${s.equip} — ${s.date}</div><div class="si-sub">By ${s.savedBy||'unknown'} · ${s.savedAt} · ${s.trucks.length} truck${s.trucks.length!==1?'s':''}</div></div><div class="si-actions"><button class="si-load" onclick="loadSession('${s.id}')">Load</button><button class="si-del" onclick="deleteSession('${s.id}')">Del</button></div></div>`).join('');
+}
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── TRACKER ─────────────────────────────────────────────────────
+const PASSES=8,SECS=['Dumping','Swing empty','Fill bucket','Swing to load'];
+const TRUCK_TYPES={T284:{label:'T284',max:380},K960:{label:'Komatsu 960',max:350},K860:{label:'Komatsu 860',max:270}};
+let trucks=[],activeTruck=0,sessionRunning=false,sessionPaused=false,clockTick=null,sessionStartMs=null;
+function makeTruck(id){return{id,name:'T'+String(id+1).padStart(2,'0'),truckNumber:'',truckType:'',payload:null,passes:Array.from({length:PASSES},(_,p)=>({pass:p+1,sections:SECS.map(()=>({actualMs:null,durMs:null})),cycleMs:null}))};}
+trucks.push(makeTruck(0));
+function pad(n,d=2){return String(n).padStart(d,'0');}
+function fmtActual(ms){if(ms===null)return'—';const d=new Date(ms);return`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;}
+function fmtDur(ms){if(ms===null||ms===undefined)return'—';const s=Math.floor(Math.abs(ms)/1000),m=Math.floor(s/60);return`${pad(m)}:${pad(s%60)}`;}
+function fmtClock(ms){const d=new Date(ms);return`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;}
+function updateClock(){document.getElementById('clock-display').textContent=fmtClock(Date.now());}
+function getPct(type,payload){if(!type||!TRUCK_TYPES[type]||payload===null)return null;return Math.round((payload/TRUCK_TYPES[type].max)*100);}
+function pctColor(pct){return pct>=95?'green':'yellow';}
+function pctHex(pct){return pct>=95?'#1D9E75':'#BA7517';}
+function saveTruckInfo(){const t=trucks[activeTruck];t.truckNumber=document.getElementById('truck-number').value;t.truckType=document.getElementById('truck-type').value;const p=parseFloat(document.getElementById('truck-payload').value);t.payload=isNaN(p)?null:p;updatePctDisplay(t);renderTabs();renderFleet();}
+function updatePctDisplay(t){const pct=getPct(t.truckType,t.payload);const el=document.getElementById('payload-pct');if(pct!==null){el.textContent=pct+'%';el.style.color=pctHex(pct);}else{el.textContent='—';el.style.color='var(--color-text-secondary)';}}
+function loadTruckInfo(){const t=trucks[activeTruck];document.getElementById('truck-number').value=t.truckNumber||'';document.getElementById('truck-type').value=t.truckType||'';document.getElementById('truck-payload').value=t.payload!==null?t.payload:'';updatePctDisplay(t);}
+function setBtnState(running,paused){const bs=document.getElementById('btn-start'),bp=document.getElementById('btn-pause'),bc=document.getElementById('btn-cap');if(!running&&!paused){bs.textContent='Start';bs.disabled=false;bs.onclick=doStart;bp.disabled=true;bc.disabled=true;}else if(running&&!paused){bs.textContent='Running';bs.disabled=true;bp.disabled=false;bc.disabled=false;}else{bs.textContent='Resume';bs.disabled=false;bs.onclick=doResume;bp.disabled=true;bc.disabled=true;}}
+function doStart(){if(sessionRunning&&!sessionPaused)return;if(!sessionStartMs)sessionStartMs=Date.now();sessionRunning=true;sessionPaused=false;clockTick=setInterval(updateClock,500);updateClock();document.getElementById('clock-display').className='clock-display running';setBtnState(true,false);updateHint();}
+function doPause(){sessionPaused=true;clearInterval(clockTick);document.getElementById('clock-display').className='clock-display paused';setBtnState(false,true);document.getElementById('active-hint').innerHTML='<span class="paused">Paused — press Resume</span>';}
+function doResume(){sessionPaused=false;clockTick=setInterval(updateClock,500);updateClock();document.getElementById('clock-display').className='clock-display running';setBtnState(true,false);updateHint();}
+function doClockReset(){clearInterval(clockTick);sessionRunning=false;sessionPaused=false;sessionStartMs=null;document.getElementById('clock-display').className='clock-display';document.getElementById('clock-display').textContent='00:00:00';setBtnState(false,false);document.getElementById('active-hint').innerHTML='Press <b>Start</b> to begin timing';}
+function maxSections(p){return p===PASSES-1?1:SECS.length;}
+function findNextForTruck(t){for(let p=0;p<PASSES;p++)for(let s=0;s<maxSections(p);s++){if(t.passes[p].sections[s].actualMs===null)return{p,s};}return null;}
+function truckDone(t){return findNextForTruck(t)===null;}
+function doCapture(){if(!sessionRunning||sessionPaused)return;const next=findNextForTruck(trucks[activeTruck]);if(!next)return;captureCell(next.p,next.s,Date.now());}
+function getPrevStamp(t,p,s){if(s>0)return t.passes[p].sections[s-1].actualMs;if(p>0)return t.passes[p-1].sections[maxSections(p-1)-1].actualMs;return sessionStartMs;}
+function captureCell(p,s,ms){const t=trucks[activeTruck];const sec=t.passes[p].sections[s];sec.actualMs=ms!==undefined?ms:Date.now();const prev=getPrevStamp(t,p,s);sec.durMs=prev!==null?sec.actualMs-prev:null;recalcCycle(t,p);render();}
+function recalcCycle(t,p){const pass=t.passes[p];const ms=maxSections(p);let sum=0,all=true;for(let s=0;s<ms;s++){if(pass.sections[s].durMs!==null)sum+=pass.sections[s].durMs;else all=false;}pass.cycleMs=all?sum:null;}
+function clearCell(p,s){const t=trucks[activeTruck];t.passes[p].sections[s].actualMs=null;t.passes[p].sections[s].durMs=null;t.passes[p].cycleMs=null;const ns=s+1;const ms=maxSections(p);if(ns<ms&&t.passes[p].sections[ns].actualMs!==null){const prev=getPrevStamp(t,p,ns);t.passes[p].sections[ns].durMs=prev!==null?t.passes[p].sections[ns].actualMs-prev:null;recalcCycle(t,p);}render();}
+function addTruck(){trucks.push(makeTruck(trucks.length));activeTruck=trucks.length-1;loadTruckInfo();render();}
+function switchTruck(i){activeTruck=i;loadTruckInfo();render();}
+function getTruckStats(t){let loadSum=0,cycleSum=0,cycleCount=0;for(let p=0;p<PASSES-1;p++){if(t.passes[p].cycleMs!==null){loadSum+=t.passes[p].cycleMs;cycleSum+=t.passes[p].cycleMs;cycleCount++;}}if(t.passes[PASSES-1].cycleMs!==null){cycleSum+=t.passes[PASSES-1].cycleMs;cycleCount++;}return{loadTime:loadSum>0?loadSum:null,cycleAvg:cycleCount>0?cycleSum/cycleCount:null,passes:cycleCount};}
+function computeAvg(){const tr=trucks[activeTruck];const st=SECS.map(()=>({sum:0,count:0}));let ct=0,cc=0;const rows=[];for(let p=0;p<PASSES;p++){const pd=tr.passes[p];const ms=maxSections(p);for(let s=0;s<ms;s++){if(pd.sections[s].durMs!==null){st[s].sum+=pd.sections[s].durMs;st[s].count++;}}if(pd.cycleMs!==null){ct+=pd.cycleMs;cc++;}rows.push({pass:p+1,isLast:p===PASSES-1,secDurs:pd.sections.map(s=>s.durMs),cycle:pd.cycleMs,secAvgs:st.map(x=>x.count>0?x.sum/x.count:null),cycleAvg:cc>0?ct/cc:null,cycleCount:cc,ms});}let loadTotal=0;for(let p=0;p<PASSES-1;p++){if(tr.passes[p].cycleMs!==null)loadTotal+=tr.passes[p].cycleMs;}return{rows,overallSecAvgs:st.map(x=>x.count>0?x.sum/x.count:null),overallCycleAvg:cc>0?ct/cc:null,cycleCount:cc,loadTotal:loadTotal>0?loadTotal:null};}
+function render(){renderTabs();renderAvgTable();renderSections();renderFleet();updateHint();}
+function renderTabs(){const el=document.getElementById('truck-tabs');let h='';trucks.forEach((tr,i)=>{const done=truckDone(tr);const label=tr.truckNumber||tr.name;const cls=i===activeTruck?'truck-tab active':done?'truck-tab done':'truck-tab';h+=`<button class="${cls}" onclick="switchTruck(${i})">${label}${done?' ✓':''}</button>`;});h+=`<button class="add-truck-btn" onclick="addTruck()">+ Add truck</button>`;el.innerHTML=h;}
+function renderAvgTable(){const{rows,overallSecAvgs,overallCycleAvg,cycleCount,loadTotal}=computeAvg();const el=document.getElementById('avg-tbody');let h='';rows.forEach(r=>{let sc='';for(let s=0;s<SECS.length;s++){sc+=s<r.ms?`<td class="${r.secDurs[s]!==null?'green':'dim'}">${fmtDur(r.secDurs[s])}</td>`:`<td class="dim">—</td>`;}h+=`<tr><td>P${r.pass}${r.isLast?' ★':''}</td>${sc}<td class="${r.cycle!==null?'green':'dim'}">${fmtDur(r.cycle)}</td></tr>`;});if(cycleCount>0){let oc='';overallSecAvgs.forEach(v=>{oc+=`<td>${fmtDur(v)}</td>`;});h+=`<tr class="overall-row"><td>Avg cycle</td>${oc}<td>${fmtDur(overallCycleAvg)}</td></tr>`;h+=`<tr class="load-row"><td>Load time</td><td colspan="5" style="text-align:right;font-family:var(--font-mono);font-size:13px;">${fmtDur(loadTotal)}</td></tr>`;}el.innerHTML=h||`<tr><td colspan="6" style="font-size:12px;color:var(--color-text-secondary);padding:8px 5px;">No data yet</td></tr>`;}
+function renderSections(){const tr=trucks[activeTruck];const next=findNextForTruck(tr);const el=document.getElementById('sections-list');let h='';for(let p=0;p<PASSES;p++){const pd=tr.passes[p];const isLast=p===PASSES-1;const ms=maxSections(p);const cs=pd.cycleMs!==null?`<span class="cycle-chip">${fmtDur(pd.cycleMs)}</span>`:'';h+=`<div class="sec-row pass-header"><span class="sec-name">Pass ${pd.pass}${isLast?' · Final dumping':''}</span>${cs}</div>`;for(let s=0;s<ms;s++){const sec=pd.sections[s];const isNext=next&&next.p===p&&next.s===s;const cls='sec-row'+(isNext?' active-sec':'');const te=sec.actualMs!==null?`<div class="sec-times"><span class="sec-actual">${fmtActual(sec.actualMs)}</span>${sec.durMs!==null?`<span class="sec-dur">${fmtDur(sec.durMs)}</span>`:''}</div>`:`<span class="sec-empty">—</span>`;const ae=sec.actualMs===null?`<button class="btn-sm cap-now" onclick="captureCell(${p},${s})">Stamp</button>`:`<button class="btn-sm clr" onclick="clearCell(${p},${s})">Clear</button>`;h+=`<div class="${cls}"><span class="sec-name">${SECS[s]}</span>${te}<div>${ae}</div></div>`;}}el.innerHTML=h;}
+function renderFleet(){const el=document.getElementById('fleet-tbody');let h='',payloadSum=0,payloadCount=0,pctSum=0,pctCount=0,cycleSum=0,cycleCount=0,loadSum=0,loadCount=0;trucks.forEach(tr=>{const stats=getTruckStats(tr);const label=tr.truckNumber||tr.name;const typeLabel=TRUCK_TYPES[tr.truckType]?TRUCK_TYPES[tr.truckType].label:tr.truckType||'—';const pct=getPct(tr.truckType,tr.payload);const payloadStr=tr.payload!==null?tr.payload+'t':'—';const pillCls=pct!==null?pctColor(pct):'';if(tr.payload!==null){payloadSum+=tr.payload;payloadCount++;}if(pct!==null){pctSum+=pct;pctCount++;}if(stats.cycleAvg!==null){cycleSum+=stats.cycleAvg;cycleCount++;}if(stats.loadTime!==null){loadSum+=stats.loadTime;loadCount++;}h+=`<tr><td style="font-weight:600;">${label}</td><td>${typeLabel}</td><td class="r ${tr.payload!==null?'g':''}">${payloadStr}</td><td class="r">${pct!==null?`<span class="pct-pill ${pillCls}">${pct}%</span>`:'—'}</td><td class="r">${fmtDur(stats.loadTime)}</td><td class="r">${fmtDur(stats.cycleAvg)}</td></tr>`;});el.innerHTML=h||`<tr><td colspan="6" style="font-size:12px;color:var(--color-text-secondary);padding:8px 6px;">No trucks</td></tr>`;const avgPct=pctCount>0?Math.round(pctSum/pctCount):null;document.getElementById('fl-payload').textContent=payloadCount>0?(payloadSum/payloadCount).toFixed(1)+'t':'—';const fp=document.getElementById('fl-pct');if(avgPct!==null){fp.textContent=avgPct+'%';fp.style.color=pctHex(avgPct);}else{fp.textContent='—';fp.style.color='#0F6E56';}document.getElementById('fl-loadtime').textContent=loadCount>0?fmtDur(loadSum/loadCount):'—';document.getElementById('fl-cycle').textContent=cycleCount>0?fmtDur(cycleSum/cycleCount):'—';}
+function generateReport(){const equip=document.getElementById('equip-number').value||'N/A';const op=document.getElementById('operator-name').value||'N/A';const date=document.getElementById('session-date').value||'N/A';const startTime=document.getElementById('start-time').value||'N/A';let payloadSum=0,payloadCount=0,pctSum=0,pctCount=0,cycleSum=0,cycleCount=0,loadSum=0,loadCount=0;trucks.forEach(tr=>{const stats=getTruckStats(tr);const pct=getPct(tr.truckType,tr.payload);if(tr.payload!==null){payloadSum+=tr.payload;payloadCount++;}if(pct!==null){pctSum+=pct;pctCount++;}if(stats.cycleAvg!==null){cycleSum+=stats.cycleAvg;cycleCount++;}if(stats.loadTime!==null){loadSum+=stats.loadTime;loadCount++;}});const avgPct=pctCount>0?Math.round(pctSum/pctCount):null;let truckRows='';trucks.forEach(tr=>{const stats=getTruckStats(tr);const label=tr.truckNumber||tr.name;const typeLabel=TRUCK_TYPES[tr.truckType]?TRUCK_TYPES[tr.truckType].label:tr.truckType||'—';const pct=getPct(tr.truckType,tr.payload);const pc=pct!==null?pctColor(pct):'';let passRows='';for(let p=0;p<PASSES;p++){const pd=tr.passes[p];if(pd.cycleMs!==null)passRows+=`<div class="report-row"><span class="rk">Pass ${p+1}${p===PASSES-1?' (final)':''}</span><span class="rv green">${fmtDur(pd.cycleMs)}</span></div>`;}truckRows+=`<div class="report-truck-block"><div class="rtb-header"><span class="rtb-name">${label} — ${typeLabel}</span>${pct!==null?`<span class="pct-pill ${pc}">${pct}%</span>`:''}</div><div class="report-row"><span class="rk">Payload</span><span class="rv">${tr.payload!==null?tr.payload+'t':'—'}</span></div><div class="report-row"><span class="rk">Passes</span><span class="rv">${stats.passes}/${PASSES}</span></div><div class="report-row"><span class="rk">Load time</span><span class="rv green">${fmtDur(stats.loadTime)}</span></div><div class="report-row"><span class="rk">Avg cycle</span><span class="rv green">${fmtDur(stats.cycleAvg)}</span></div>${passRows}</div>`;});document.getElementById('report-body').innerHTML=`<div class="r-title">Session report — ${date}</div><div class="r-section"><div class="r-section-title">Equipment &amp; operator</div><div class="report-row"><span class="rk">Equipment</span><span class="rv">${equip}</span></div><div class="report-row"><span class="rk">Operator</span><span class="rv">${op}</span></div><div class="report-row"><span class="rk">Date</span><span class="rv">${date}</span></div><div class="report-row"><span class="rk">Start time</span><span class="rv">${startTime}</span></div><div class="report-row"><span class="rk">Recorded by</span><span class="rv">${currentUser||'—'}</span></div></div><div class="r-section"><div class="r-section-title">Fleet averages</div><div class="report-row"><span class="rk">Trucks loaded</span><span class="rv">${trucks.length}</span></div><div class="report-row"><span class="rk">Avg payload</span><span class="rv">${payloadCount>0?(payloadSum/payloadCount).toFixed(1)+'t':'—'}</span></div><div class="report-row"><span class="rk">Avg fill %</span><span class="rv ${avgPct!==null?pctColor(avgPct):''}">${avgPct!==null?avgPct+'%':'—'}</span></div><div class="report-row"><span class="rk">Avg load time</span><span class="rv green">${loadCount>0?fmtDur(loadSum/loadCount):'—'}</span></div><div class="report-row"><span class="rk">Avg cycle time</span><span class="rv green">${cycleCount>0?fmtDur(cycleSum/cycleCount):'—'}</span></div></div><div class="r-section"><div class="r-section-title">Per truck</div>${truckRows||'<div class="report-empty">No trucks.</div>'}</div>`;}
+function updateHint(){if(!sessionRunning){document.getElementById('active-hint').innerHTML='Press <b>Start</b> to begin timing';return;}if(sessionPaused){document.getElementById('active-hint').innerHTML='<span class="paused">Paused — press Resume</span>';return;}const next=findNextForTruck(trucks[activeTruck]);const hint=document.getElementById('active-hint');if(!next){hint.innerHTML='<span style="color:#1D9E75;font-weight:600;">✓ Truck complete</span>';return;}hint.innerHTML=`Active: <span>Pass ${next.p+1} · ${SECS[next.s]}</span>`;}
+function resetCurrentTruck(){trucks[activeTruck].passes.forEach(p=>{p.sections.forEach(s=>{s.actualMs=null;s.durMs=null;});p.cycleMs=null;});render();}
+function resetAll(){trucks=[makeTruck(0)];activeTruck=0;doClockReset();loadTruckInfo();document.getElementById('report-body').innerHTML='<div class="report-empty">Press "Generate" for a full session summary.</div>';render();}
+
+window.addEventListener('load',()=>{
+  const t=new Date();
+  document.getElementById('session-date').value=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+  render();
+});
+</script>
+</body>
+</html>
